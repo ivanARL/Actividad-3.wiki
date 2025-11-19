@@ -43,10 +43,10 @@ Durante la ejecución, cada sección procesó correctamente la imagen, demostran
 Los valores obtenidos fueron exportados en formato CSV, y el registro relevante es el siguiente:
 
 threads,total_seconds
-1,15565.084000
+2820.084000
 
 
-Esto significa que la ejecución completa del procesamiento (lectura, cálculo y escritura) utilizando un solo hilo tomó 15,565.084 segundos, lo que sirve como referencia para el análisis posterior de la mejora cuando se aumenta el número de threads mediante OpenMP.
+Esto significa que la ejecución completa del procesamiento (lectura, cálculo y escritura) utilizando un solo hilo tomó 2820.084 segundos, lo que sirve como referencia para el análisis posterior de la mejora cuando se aumenta el número de threads mediante OpenMP.
 
 
 # Conclusiones:
