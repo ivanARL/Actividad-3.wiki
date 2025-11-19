@@ -8,6 +8,7 @@ Por otro lado las características estáticas del hardware utilizados son:
 * Memoria RAM instalada: 16 GB
 * Tipo de sistema: Sistema operativo de 64 bits
 * Número de núcleos e hilos del CPU: 6 núcleos físicos, 12 hilos
+
 Estas especificaciones permiten contextualizar los resultados obtenidos, ya que el rendimiento del paralelismo depende directamente de la capacidad del procesador y de la cantidad de hilos de hardware disponibles y aunque la ejecución utilizó omp_set_num_threads(64), el equipo físicamente solo dispone de 12 hilos, lo cual introduce sobreasignación y afecta la eficiencia del sistema operativo para planificar las 30 tareas paralelas, especialmente debido a la intensidad computacional del filtro de desenfoque.
 
 # Metodología
