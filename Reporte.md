@@ -11,7 +11,7 @@ Por otro lado las características estáticas del hardware utilizados son:
 Estas especificaciones permiten contextualizar los resultados obtenidos, ya que el rendimiento del paralelismo depende directamente de la capacidad del procesador y de la cantidad de hilos de hardware disponibles y aunque la ejecución utilizó omp_set_num_threads(64), el equipo físicamente solo dispone de 12 hilos, lo cual introduce sobreasignación y afecta la eficiencia del sistema operativo para planificar las 30 tareas paralelas, especialmente debido a la intensidad computacional del filtro de desenfoque.
 
 # Metodología
-El diseño del programa se basó en separar la lógica de lectura, almacenamiento y filtrado de imágenes mediante una librería modular. Para cada imagen BMP, el programa abre el archivo en modo binario, lee el encabezado de 54 bytes y obtiene el ancho y alto. Después calcula el tamaño real de cada fila (row_padded), incluyendo los bytes de relleno requeridos por el formato BMP. La lectura de los pixeles se realiza mediante memoria dinámica utilizando malloc(). Primero se reserva un arreglo de punteros de tamaño height, y posteriormente cada puntero se asocia a un bloque independiente de memoria capaz de almacenar una fila completa de la imagen. Esta estructura doble permite representar la imagen como una matriz de bytes donde cada pixel contiene sus componentes B, G y R. La lectura se realiza así:
+El diseño del programa se basó en separar la lógica de lectura, almacenamiento y filtrado de imágenes mediante una librería modular, para cada imagen BMP, el programa abre el archivo en modo binario, lee el encabezado de 54 bytes y obtiene el ancho y alto, después calcula el tamaño real de cada fila (row_padded), incluyendo los bytes de relleno requeridos por el formato BMP, la lectura de los pixeles se realiza mediante memoria dinámica utilizando malloc(). Primero se reserva un arreglo de punteros de tamaño height, y posteriormente cada puntero se asocia a un bloque independiente de memoria capaz de almacenar una fila completa de la imagen, esta estructura doble permite representar la imagen como una matriz de bytes donde cada pixel contiene sus componentes B, G y R. La lectura se realiza así:
 
 ```c
 unsigned char** buffer = (unsigned char**)malloc(height * sizeof(unsigned char*));
@@ -22,7 +22,7 @@ for (int i = 0; i < height; i++) {
 
 
 ```
-Una vez cargados los datos, cada función aplica su transformación recorriendo memoria fila por fila. En el blur se crea una copia adicional mediante memcpy() para evitar modificaciones simultáneas durante el cálculo:
+Una vez cargados los datos, cada función aplica su transformación recorriendo memoria fila por fila, en el blur se crea una copia adicional mediante memcpy() para evitar modificaciones simultáneas durante el cálculo:
 
 ```c
 unsigned char** copia = (unsigned char**)malloc(height * sizeof(unsigned char*));
@@ -34,4 +34,4 @@ for (int i = 0; i < height; i++) {
 
 ```
 
-El procesamiento paralelo se implementó usando #pragma omp parallel sections. Se declararon 30 secciones, cada una encargada de procesar una imagen completa mediante las cuatro transformaciones secuenciales. Las entradas del experimento fueron 30 imágenes BMP originales, y las salidas consistieron en 120 archivos resultantes. Las pruebas se ejecutaron configurando OpenMP para utilizar 64 hilos, independientemente del número de núcleos físicos del equipo, con el fin de evaluar el comportamiento bajo sobreasignación de tareas. El tiempo total se midió mediante omp_get_wtime() alrededor del bloque de paralelismo.
+El procesamiento paralelo se implementó usando #pragma omp parallel sections y se declararon 30 secciones, cada una encargada de procesar una imagen completa mediante las cuatro transformaciones secuenciales. Las entradas del experimento fueron 30 imágenes BMP originales, y las salidas consistieron en 120 archivos resultantes, las pruebas se ejecutaron configurando OpenMP para utilizar 64 hilos, independientemente del número de núcleos físicos del equipo, con el fin de evaluar el comportamiento bajo sobreasignación de tareas, el tiempo total se midió mediante omp_get_wtime() alrededor del bloque de paralelismo.
