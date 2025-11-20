@@ -170,9 +170,9 @@ El análisis temporal mostró claramente que configuraciones alrededor de 50 hil
 
 * A partir de múltiples mediciones (1, 2, 4, 8, 16, 32, 50 hilos), se observó que:
 
-* 1–8 hilos → ejecución lenta
+* 1–8 hilos → ejecución lenta, el CPU espera inactivo durante la escritura a disco.
 
-* 16–32 hilos → mejora notable
+* 16–32 hilos → mejora significativa, pero núcleos ociosos durante escritura de disco
 
 * 50 hilos → mínimo tiempo total sin degradar estabilidad
 
