@@ -44,6 +44,41 @@ Se seleccionó un enfoque de Paralelismo a Nivel de Tareas (Task Parallelism) ut
 
 * Sobrecarga de Gestión: Dividir una imagen de 2000px en 64 franjas pequeñas introduciría una sobrecarga excesiva de gestión de hilos (fork/join overhead) comparada con el tiempo de cómputo real de las operaciones simples (como la escala de grises).
 
+## Manejo de Memoria:
+
+Uso de malloc() para la Estructura de la Imagen, en las funciones implementadas en imagenes.c (tales como bmp_grises, bmp_blur_omp, etc.), el uso de memoria dinámica es esencial debido a que las imágenes de gran formato exceden el tamaño de la pila (Stack), a diferencia de un bloque contiguo simple, este código implementa una estructura de matriz de punteros, lo que permite una asignación flexible en el Heap.
+
+*  Reserva para el Header (Estática)
+A diferencia de los datos de píxeles, el encabezado BMP tiene un tamaño fijo y pequeño (54 bytes), por eficiencia, este se maneja en la memoria de pila (Stack), evitando fragmentación innecesaria:
+
+```c
+unsigned char header[54];
+fread(header, sizeof(unsigned char), 54, image);
+fwrite(header, sizeof(unsigned char), 54, outputImage);
+
+```
+* Reserva para los Píxeles de Entrada (Doble Puntero)
+Esta es la parte crítica del manejo de memoria. Se utiliza malloc en dos niveles para construir la imagen fila por fila. Esto facilita el manejo del padding (relleno de alineación) y permite que el Sistema Operativo asigne memoria incluso si no hay un bloque continuo masivo disponible.
+
+Nivel 1 (Spine): Se reserva un arreglo de punteros, donde cada entrada apunta al inicio de una fila.
+
+Nivel 2 (Filas): Se itera sobre la altura (height) para reservar cada fila individualmente con su respectivo padding.
+
+
+```c
+// Cálculo del ancho con padding (múltiplos de 4 bytes)
+int row_padded = (width * 3 + 3) & (~3);
+
+unsigned char** buffer = (unsigned char**)malloc(height * sizeof(unsigned char*));
+
+// Reserva y lectura de cada fila individual
+for (int i = 0; i < height; i++) {
+    buffer[i] = (unsigned char*)malloc(row_padded);
+    fread(buffer[i], sizeof(unsigned char), row_padded, image);
+}
+
+```
+
 ## Análisis de Partes Críticas (Cuello de Botella)
 
 La sección más crítica del código se encuentra en el filtro bmp_blur_omp dentro de imagenes.c, con un kernel de 57x57, cada píxel requiere 3,249 operaciones de lectura y acumulación y esto satura la unidad aritmético-lógica (ALU), además, para evitar condiciones de carrera (leer un píxel que ya fue modificado por otro cálculo), se implementó una copia de seguridad obligatoria, lo cual duplica el consumo de memoria RAM instantáneo:
