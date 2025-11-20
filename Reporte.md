@@ -59,7 +59,7 @@ for (int i = 0; i < height; i++) {
 
 # Resultados
 
-Durante la ejecución del programa, cada una de las 30 imágenes fue procesada correctamente mediante las cuatro transformaciones. La memoria asignada vía malloc() permitió que cada tarea trabajara de manera aislada sin interferir con las demás, el filtro blur 57×57 resultó ser el paso más costoso debido a que para cada píxel se procesan más de 3200 vecinos, generando una carga computacional masiva, se midieron tiempos utilizando distintos números de hilos:
+Durante la ejecución del programa, cada una de las 30 imágenes fue procesada correctamente mediante las cuatro transformaciones y la memoria asignada vía malloc() permitió que cada tarea trabajara de manera aislada sin interferir con las demás, el filtro blur 57×57 resultó ser el paso más costoso debido a que para cada píxel se procesan más de 3200 vecinos, generando una carga computacional masiva, se midieron tiempos utilizando distintos números de hilos:
 
 ```c
 threads,total_seconds
