@@ -21,7 +21,7 @@ for (int i = 0; i < height; i++) {
 }
 
 ```
-
+Este mecanismo garantiza que los hilos puedan leer datos sin interferencias mientras otros hilos escriben los resultados procesados y el programa principal ejecuta 30 imágenes en paralelo utilizando #pragma omp parallel sections, donde cada sección procesa una imagen completa a través de las cuatro transformaciones internas, aunque se configuraron 64 hilos, el hardware disponible (Intel i5-11400 con 12 hilos físicos) obliga al sistema operativo a realizar sobreasignación, afectando la planificación y provocando cambios de contexto, lo cual resulta relevante para el análisis de rendimiento.
 
 # Metodología
 El diseño del programa se basó en separar la lógica de lectura, almacenamiento y filtrado de imágenes mediante una librería modular, para cada imagen BMP, el programa abre el archivo en modo binario, lee el encabezado de 54 bytes y obtiene el ancho y alto, después calcula el tamaño real de cada fila (row_padded), incluyendo los bytes de relleno requeridos por el formato BMP, la lectura de los pixeles se realiza mediante memoria dinámica utilizando malloc(). Primero se reserva un arreglo de punteros de tamaño height, y posteriormente cada puntero se asocia a un bloque independiente de memoria capaz de almacenar una fila completa de la imagen, esta estructura doble permite representar la imagen como una matriz de bytes donde cada pixel contiene sus componentes B, G y R, la lectura se realiza así:
