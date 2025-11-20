@@ -102,5 +102,13 @@ Este tiempo sirve como base para comparar mejoras, cuando se incrementan los hil
 
 El análisis temporal mostró claramente que configuraciones alrededor de 50 hilos lograron el mejor tiempo total: un equilibrio entre paralelismo y sobreasignación aceptable y más de 60 hilos ya no produjo beneficios.
 
+* A partir de múltiples mediciones (1, 2, 4, 8, 16, 32, 50 hilos), se observó que:
+
+* 1–8 hilos → ejecución lenta
+
+* 16–32 hilos → mejora notable
+
+* 50 hilos → mínimo tiempo total sin degradar estabilidad
+
 # Conclusiones:
 La implementación paralela permitió una reducción significativa en tiempos de ejecución al distribuir la carga de trabajo entre múltiples hilos, lo cual se reflejó especialmente en las etapas más pesadas del procesamiento, como el copiado de memoria y la aplicación de filtros, sin embargo, también se evidenció que no todas las secciones del código pueden paralelizarse con la misma eficiencia, ya sea por dependencias entre operaciones o por el costo adicional de sincronización y esto implica que la aceleración total del programa está limitada por aquellas partes que deben ejecutarse secuencialmente, tal como lo establece la Ley de Amdahl, el uso adecuado de memoria, la reducción de secciones críticas y una distribución equilibrada de las tareas permiten obtener un desempeño notablemente superior al de la versión secuencial, validando la importancia de un análisis detallado para identificar qué segmentos aportan mayor beneficio al paralelizarse.
