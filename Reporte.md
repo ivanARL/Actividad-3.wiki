@@ -50,7 +50,7 @@ Se seleccionó un enfoque de Paralelismo a Nivel de Tareas (Task Parallelism) ut
 
 * Sobrecarga de Gestión: Dividir una imagen de 2000px en 64 franjas pequeñas introduciría una sobrecarga excesiva de gestión de hilos (fork/join overhead) comparada con el tiempo de cómputo real de las operaciones simples (como la escala de grises).
 
-## Manejo de Memoria:
+## Manejo de Memoria
 
 Uso de malloc() para la Estructura de la Imagen, en las funciones implementadas en imagenes.c (tales como bmp_grises, bmp_blur_omp, etc.), el uso de memoria dinámica es esencial debido a que las imágenes de gran formato exceden el tamaño de la pila (Stack), a diferencia de un bloque contiguo simple, este código implementa una estructura de matriz de punteros, lo que permite una asignación flexible en el Heap.
 
