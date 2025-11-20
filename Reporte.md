@@ -1,7 +1,13 @@
 
 # Descripción:
 
-Este proyecto implementa una solución de alto rendimiento para la manipulación de imágenes BMP de alta resolución (>2000x2000 px), el núcleo del sistema se basa en la librería imagenes.c y la cual encapsula cuatro transformaciones: conversión a escala de grises, inversión vertical, inversión horizontal y un filtro blur (desenfoque) de 57x57.
+El proyecto consiste en el desarrollo de un sistema de alto rendimiento en lenguaje C capaz de procesar un lote masivo de 30 imágenes en formato BMP de 24 bits (True Color) con resoluciones superiores a $2000 \times 2000$ píxeles y el objetivo es aplicar cuatro transformaciones intensivas a cada imagen aprovechando la arquitectura multinúcleo del procesador:
+1. Conversión a escala de grises: Cálculo de luminancia (.21R + 0.72G + 0.07B).Inversión Vertical:
+1.  Espejo respecto al eje X.
+1. Inversión Horizontal: Espejo respecto al eje Y.
+1. Desenfoque (Blur): Convolución con un kernel de 57 X 57
+
+ Arquitectura de Software y LibreríasPara garantizar la modularidad, se encapsuló la lógica en una librería personalizada (imagenes.c e imagenes.h), separando la implementación algorítmica del flujo de control principal, se utiliza la API de OpenMP para la orquestación de hilos y GCC como compilador.
 
 ## Gestión Dinámica de Memoria (Heap)
 Un aspecto crítico del diseño es cómo las librerías interactúan con el Heap y a diferencia de un bloque contiguo de memoria, se optó por una estructura de matriz de punteros (doble puntero unsigned char**).
