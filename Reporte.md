@@ -1,26 +1,27 @@
 
 # Descripción:
 
-Este proyecto implementa un sistema de procesamiento masivo de imágenes BMP utilizando paralelismo con OpenMP y cada imagen pasa por cuatro transformaciones: escala de grises, flip vertical, flip horizontal y un blur 57×57, el manejo de memoria dinámica se realiza mediante malloc, permitiendo reservar espacio para almacenar matrices de pixeles cuyo tamaño depende de cada imagen:
-
+Este proyecto implementa un sistema de procesamiento masivo de imágenes BMP que aplica cuatro transformaciones intensivas: conversión a escala de grises, inversión vertical, inversión horizontal y un filtro blur de 57×57 y cada una de estas funciones se encuentra encapsulada dentro de una librería personalizada (imagenes.c e imagenes.h), lo que permite aislar la lógica del procesamiento y facilitar su reutilización, un aspecto fundamental del funcionamiento de la librería es el uso de memoria dinámica mediante malloc(), ya que las imágenes empleadas superan los 2000×2000 píxeles y requieren almacenamiento flexible, la librería reserva memoria para representar la imagen como una matriz bidimensional, donde cada entrada contiene una fila completa del BMP. Esto se logra mediante un doble puntero, que se construye así
 
 ```c
 unsigned char** buffer = (unsigned char**)malloc(height * sizeof(unsigned char*));
-
+for (int i = 0; i < height; i++) {
+    buffer[i] = (unsigned char*)malloc(row_padded);
+    fread(buffer[i], sizeof(unsigned char), row_padded, image);
+}
 ```
-Cada fila también se reserva dinámicamente:
+
+Las librerías estándar de C y OpenMP trabajan directamente sobre estos bloques asignados en el heap, los hilos no generan copias de los datos; simplemente acceden a los buffers ya existentes, lo cual mejora el rendimiento, pero exige un diseño cuidadoso para evitar condiciones de carrera. Por esta razón, en el filtro blur se duplica la imagen original antes de modificarla:
 
 ```c
-buffer[i] = (unsigned char*)malloc(row_padded);
+unsigned char** copia = (unsigned char**)malloc(height * sizeof(unsigned char*));
+for (int i = 0; i < height; i++) {
+    copia[i] = (unsigned char*)malloc(row_padded);
+    memcpy(copia[i], buffer[i], row_padded);
+}
 
 ```
-Esto permite que las librerías estándar de C y OpenMP accedan a los datos desde el heap, evitando copias innecesarias entre hilos, por ejemplo, el procesamiento en paralelo de pixeles ocurre directamente sobre esta memoria:
 
-```c
-#pragma omp parallel for
-for (int y = 0; y < height; y++) {
-```
-Este diseño facilita el paralelismo, ya que todos los hilos pueden trabajar sobre regiones diferentes del mismo búfer sin conflictos cuando el algoritmo está bien segmentado.
 
 # Metodología
 El diseño del programa se basó en separar la lógica de lectura, almacenamiento y filtrado de imágenes mediante una librería modular, para cada imagen BMP, el programa abre el archivo en modo binario, lee el encabezado de 54 bytes y obtiene el ancho y alto, después calcula el tamaño real de cada fila (row_padded), incluyendo los bytes de relleno requeridos por el formato BMP, la lectura de los pixeles se realiza mediante memoria dinámica utilizando malloc(). Primero se reserva un arreglo de punteros de tamaño height, y posteriormente cada puntero se asocia a un bloque independiente de memoria capaz de almacenar una fila completa de la imagen, esta estructura doble permite representar la imagen como una matriz de bytes donde cada pixel contiene sus componentes B, G y R, la lectura se realiza así:
