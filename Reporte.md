@@ -91,6 +91,6 @@ El desarrollo de este sistema de procesamiento masivo permite concluir que:
 
 * Paralelismo de Tareas vs. Datos: La decisión de utilizar #pragma omp sections (una imagen por hilo) fue superior al paralelismo de datos interno. Esto evitó la sincronización fina a nivel de píxel y redujo la complejidad del código, validando la hipótesis de que para cargas de trabajo independientes (batch processing), el paralelismo de grano grueso es más eficiente.
 
-* Ley de Amdahl y Sobreasignación: A pesar de contar con solo 12 hilos físicos, la configuración de 50 hilos lógicos ofreció el mejor rendimiento. Esto demuestra que en aplicaciones mixtas (Intensivas en CPU + Intensivas en I/O), exceder el número de núcleos físicos es beneficioso para ocultar latencias, siempre y cuando no se llegue al punto de saturación por cambios de contexto excesivos (>60 hilos).
+* Sobreasignación: A pesar de contar con solo 12 hilos físicos, la configuración de 50 hilos lógicos ofreció el mejor rendimiento, esto demuestra que en aplicaciones mixtas (Intensivas en CPU + Intensivas en I/O), exceder el número de núcleos físicos es beneficioso para ocultar latencias, siempre y cuando no se llegue al punto de saturación por cambios de contexto excesivos (>60 hilos).
 
 * Costo de la Consistencia: La necesidad de clonar la imagen en la función blur (memcpy) representa el mayor costo de memoria, pero es indispensable para garantizar la integridad de los datos en un entorno concurrente.
