@@ -85,4 +85,12 @@ El análisis temporal mostró claramente que configuraciones alrededor de 50 hil
 * 50 hilos → mínimo tiempo total sin degradar estabilidad
 
 # Conclusiones:
-La implementación paralela permitió una reducción significativa en tiempos de ejecución al distribuir la carga de trabajo entre múltiples hilos, lo cual se reflejó especialmente en las etapas más pesadas del procesamiento, como el copiado de memoria y la aplicación de filtros, sin embargo, también se evidenció que no todas las secciones del código pueden paralelizarse con la misma eficiencia, ya sea por dependencias entre operaciones o por el costo adicional de sincronización y esto implica que la aceleración total del programa está limitada por aquellas partes que deben ejecutarse secuencialmente, tal como lo establece la Ley de Amdahl, el uso adecuado de memoria, la reducción de secciones críticas y una distribución equilibrada de las tareas permiten obtener un desempeño notablemente superior al de la versión secuencial, validando la importancia de un análisis detallado para identificar qué segmentos aportan mayor beneficio al paralelizarse.
+El desarrollo de este sistema de procesamiento masivo permite concluir que:
+
+* Eficacia del Diseño de Memoria: La implementación de malloc mediante doble puntero (unsigned char**) fue exitosa para manejar imágenes de gran resolución, permitiendo flexibilidad en la asignación del Heap a costa de una leve fragmentación.
+
+* Paralelismo de Tareas vs. Datos: La decisión de utilizar #pragma omp sections (una imagen por hilo) fue superior al paralelismo de datos interno. Esto evitó la sincronización fina a nivel de píxel y redujo la complejidad del código, validando la hipótesis de que para cargas de trabajo independientes (batch processing), el paralelismo de grano grueso es más eficiente.
+
+* Ley de Amdahl y Sobreasignación: A pesar de contar con solo 12 hilos físicos, la configuración de 50 hilos lógicos ofreció el mejor rendimiento. Esto demuestra que en aplicaciones mixtas (Intensivas en CPU + Intensivas en I/O), exceder el número de núcleos físicos es beneficioso para ocultar latencias, siempre y cuando no se llegue al punto de saturación por cambios de contexto excesivos (>60 hilos).
+
+* Costo de la Consistencia: La necesidad de clonar la imagen en la función blur (memcpy) representa el mayor costo de memoria, pero es indispensable para garantizar la integridad de los datos en un entorno concurrente.
