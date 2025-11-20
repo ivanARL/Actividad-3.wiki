@@ -11,7 +11,7 @@ for (int i = 0; i < height; i++) {
 }
 ```
 
-Las librerías estándar de C y OpenMP trabajan directamente sobre estos bloques asignados en el heap, los hilos no generan copias de los datos; simplemente acceden a los buffers ya existentes, lo cual mejora el rendimiento, pero exige un diseño cuidadoso para evitar condiciones de carrera. Por esta razón, en el filtro blur se duplica la imagen original antes de modificarla:
+Las librerías estándar de C y OpenMP trabajan directamente sobre estos bloques asignados en el heap, los hilos no generan copias de los datos; simplemente acceden a los buffers ya existentes, lo cual mejora el rendimiento, pero exige un diseño cuidadoso para evitar condiciones de carrera,por esta razón, en el filtro blur se duplica la imagen original antes de modificarla:
 
 ```c
 unsigned char** copia = (unsigned char**)malloc(height * sizeof(unsigned char*));
