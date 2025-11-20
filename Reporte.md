@@ -51,9 +51,7 @@ El número de hilos está controlado explícitamente mediante omp_set_num_thread
 * Competencia por memoria caché
 
 * Pérdida de eficiencia al superar los hilos de hardware
-
-El número de hilos utilizados está determinado por omp_set_num_threads(), variable de entorno OMP_NUM_THREADS y la cantidad de núcleos disponibles. Aunque se indicó:
-
+ 
 ```c
 omp_set_num_threads(64);
 
