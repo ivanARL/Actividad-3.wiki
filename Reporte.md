@@ -42,6 +42,16 @@ for (int i = 0; i < height; i++) {
 
 ```
 
+El número de hilos está controlado explícitamente mediante omp_set_num_threads(), pero aunque se utilizaron 64 hilos en ejecución, el procesador solo dispone de 12 hilos físicos, provocando sobrecarga por programación del sistema operativo y permite observar:
+
+* Saturación del CPU
+
+* Cambios de contexto excesivos
+
+* Competencia por memoria caché
+
+* Pérdida de eficiencia al superar los hilos de hardware
+
 
 # Resultados
 Durante la ejecución, cada sección procesó correctamente la imagen, demostrando que la memoria dinámica asignada mediante malloc() permitió que los hilos trabajaran de forma independiente sin interferencias, el sistema fue capaz de ejecutar simultáneamente hasta 30 tareas intensivas, cada una realizando las cuatro operaciones sobre imágenes de alta resolució, el filtro blur con kernel 57×57 fue la operación más pesada, representando el mayor consumo de tiempo en cada sección, debido a que para cada pixel se calcula un promedio dentro de una vecindad de más de 3200 elementos, el tiempo total no disminuyó de forma lineal al aumentar el número de hilos; en configuraciones superiores al número real de núcleos, se observaron aumentos en tiempo por saturación del sistema operativo, cambios de contexto, competencia por recursos de memoria y variabilidad en acceso a disco y entre los errores identificados en la medición se encuentran fluctuaciones en el uso del CPU y el impacto del caché por el acceso intensivo a matrices grandes, el paralelismo permitió una reducción significativa y durante las pruebas se midió el tiempo total de ejecución del procesamiento de imágenes usando distintos números de hilos.
