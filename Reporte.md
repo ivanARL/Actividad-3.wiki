@@ -24,18 +24,14 @@ for (int i = 0; i < height; i++) {
 Este mecanismo garantiza que los hilos puedan leer datos sin interferencias mientras otros hilos escriben los resultados procesados y el programa principal ejecuta 30 imágenes en paralelo utilizando #pragma omp parallel sections, donde cada sección procesa una imagen completa a través de las cuatro transformaciones internas, aunque se configuraron 64 hilos, el hardware disponible (Intel i5-11400 con 12 hilos físicos) obliga al sistema operativo a realizar sobreasignación, afectando la planificación y provocando cambios de contexto, lo cual resulta relevante para el análisis de rendimiento.
 
 # Metodología
-El diseño del programa se basó en separar la lógica de lectura, almacenamiento y filtrado de imágenes mediante una librería modular, para cada imagen BMP, el programa abre el archivo en modo binario, lee el encabezado de 54 bytes y obtiene el ancho y alto, después calcula el tamaño real de cada fila (row_padded), incluyendo los bytes de relleno requeridos por el formato BMP, la lectura de los pixeles se realiza mediante memoria dinámica utilizando malloc(). Primero se reserva un arreglo de punteros de tamaño height, y posteriormente cada puntero se asocia a un bloque independiente de memoria capaz de almacenar una fila completa de la imagen, esta estructura doble permite representar la imagen como una matriz de bytes donde cada pixel contiene sus componentes B, G y R, la lectura se realiza así:
 
-```c
-unsigned char** buffer = (unsigned char**)malloc(height * sizeof(unsigned char*));
-for (int i = 0; i < height; i++) {
-    buffer[i] = (unsigned char*)malloc(row_padded);
-    fread(buffer[i], sizeof(unsigned char), row_padded, image);
-}
+El sistema se diseñó dividiendo el procesamiento en dos niveles:
 
+* Nivel estructural: carga y almacenamiento flexible de la imagen en memoria mediante arreglos dinámicos creados con malloc().
 
-```
-Una vez cargados los datos, cada función aplica su transformación recorriendo memoria fila por fila, en el blur se crea una copia adicional mediante memcpy() para evitar modificaciones simultáneas durante el cálculo:
+* Nivel de paralelismo: ejecución simultánea de hasta 30 imágenes mediante OpenMP y parallel sections.
+
+El doble puntero usado para representar la imagen permite manipular cada fila de forma independiente y esta estructura hace posible que cada hilo trabaje en zonas distintas sin generar conflictos, en el caso del blur, donde cada píxel depende de su vecindad, se crea una copia interna de la imagen que sirve como fuente para evitar condiciones de carrera:
 
 ```c
 unsigned char** copia = (unsigned char**)malloc(height * sizeof(unsigned char*));
@@ -44,10 +40,7 @@ for (int i = 0; i < height; i++) {
     memcpy(copia[i], buffer[i], row_padded);
 }
 
-
 ```
-
-El procesamiento paralelo se implementó usando #pragma omp parallel sections y se declararon 30 secciones, cada una encargada de procesar una imagen completa mediante las cuatro transformaciones secuenciales. Las entradas del experimento fueron 30 imágenes BMP originales, y las salidas consistieron en 120 archivos resultantes, las pruebas se ejecutaron configurando OpenMP para utilizar 64 hilos, independientemente del número de núcleos físicos del equipo, con el fin de evaluar el comportamiento bajo sobreasignación de tareas, el tiempo total se midió mediante omp_get_wtime() alrededor del bloque de paralelismo.
 
 
 # Resultados
