@@ -1,15 +1,26 @@
 
 # Descripción:
 
-Se implementó un programa en C diseñado para procesar 30 imágenes BMP de gran tamaño, superiores a 2000×2000 píxeles, el sistema aplica cuatro transformaciones por cada archivo: conversión a escala de grises, inversión vertical, inversión horizontal y un desenfoque mediante un kernel de 57×57 y todas las funciones de procesamiento se encuentran encapsuladas dentro de una librería propia (imagenes.h e imagenes.c), lo que permite separar la lógica de filtrado del programa principal, el paralelismo se gestiona mediante OpenMP utilizando la directiva parallel sections, donde cada sección se encarga del procesamiento completo de una imagen, así, cada imagen atraviesa sus cuatro transformaciones de manera secuencial, pero las 30 imágenes se ejecutan en paralelo en hasta 64 hilos, este enfoque permite analizar el desempeño del paralelismo a nivel de imágenes completas, evaluando cómo escala el tiempo total cuando se incrementa el número de threads disponibles frente a un conjunto de tareas altamente demandantes debido al elevado costo del filtro 57×57 y la gran resolución de las imágenes.
-Por otro lado las características estáticas del hardware utilizados son:
-* Procesador: Intel(R) Core(TM) i5-11400 @ 2.60 GHz
-* Arquitectura: 64 bits
-* Memoria RAM instalada: 16 GB
-* Tipo de sistema: Sistema operativo de 64 bits
-* Número de núcleos e hilos del CPU: 6 núcleos físicos, 12 hilos
+Este proyecto implementa un sistema de procesamiento masivo de imágenes BMP utilizando paralelismo con OpenMP y cada imagen pasa por cuatro transformaciones: escala de grises, flip vertical, flip horizontal y un blur 57×57, el manejo de memoria dinámica se realiza mediante malloc, permitiendo reservar espacio para almacenar matrices de pixeles cuyo tamaño depende de cada imagen:
 
-Estas especificaciones permiten contextualizar los resultados obtenidos, ya que el rendimiento del paralelismo depende directamente de la capacidad del procesador y de la cantidad de hilos de hardware disponibles y aunque la ejecución utilizó omp_set_num_threads(64), el equipo físicamente solo dispone de 12 hilos, lo cual introduce sobreasignación y afecta la eficiencia del sistema operativo para planificar las 30 tareas paralelas, especialmente debido a la intensidad computacional del filtro de desenfoque.
+
+```c
+unsigned char** buffer = (unsigned char**)malloc(height * sizeof(unsigned char*));
+
+```
+Cada fila también se reserva dinámicamente:
+
+```c
+buffer[i] = (unsigned char*)malloc(row_padded);
+
+```
+Esto permite que las librerías estándar de C y OpenMP accedan a los datos desde el heap, evitando copias innecesarias entre hilos, por ejemplo, el procesamiento en paralelo de pixeles ocurre directamente sobre esta memoria:
+
+```c
+#pragma omp parallel for
+for (int y = 0; y < height; y++) {
+```
+Este diseño facilita el paralelismo, ya que todos los hilos pueden trabajar sobre regiones diferentes del mismo búfer sin conflictos cuando el algoritmo está bien segmentado.
 
 # Metodología
 El diseño del programa se basó en separar la lógica de lectura, almacenamiento y filtrado de imágenes mediante una librería modular, para cada imagen BMP, el programa abre el archivo en modo binario, lee el encabezado de 54 bytes y obtiene el ancho y alto, después calcula el tamaño real de cada fila (row_padded), incluyendo los bytes de relleno requeridos por el formato BMP, la lectura de los pixeles se realiza mediante memoria dinámica utilizando malloc(). Primero se reserva un arreglo de punteros de tamaño height, y posteriormente cada puntero se asocia a un bloque independiente de memoria capaz de almacenar una fila completa de la imagen, esta estructura doble permite representar la imagen como una matriz de bytes donde cada pixel contiene sus componentes B, G y R, la lectura se realiza así:
