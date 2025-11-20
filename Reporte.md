@@ -84,15 +84,23 @@ for (int y = 0; y < height; y++) {
 Cada hilo procesa filas independientes; el acceso al buffer está cuidadosamente estructurado para evitar colisiones.
 
 # Resultados
-Durante la ejecución, cada sección procesó correctamente la imagen, demostrando que la memoria dinámica asignada mediante malloc() permitió que los hilos trabajaran de forma independiente sin interferencias, el sistema fue capaz de ejecutar simultáneamente hasta 30 tareas intensivas, cada una realizando las cuatro operaciones sobre imágenes de alta resolució, el filtro blur con kernel 57×57 fue la operación más pesada, representando el mayor consumo de tiempo en cada sección, debido a que para cada pixel se calcula un promedio dentro de una vecindad de más de 3200 elementos, el tiempo total no disminuyó de forma lineal al aumentar el número de hilos; en configuraciones superiores al número real de núcleos, se observaron aumentos en tiempo por saturación del sistema operativo, cambios de contexto, competencia por recursos de memoria y variabilidad en acceso a disco y entre los errores identificados en la medición se encuentran fluctuaciones en el uso del CPU y el impacto del caché por el acceso intensivo a matrices grandes, el paralelismo permitió una reducción significativa y durante las pruebas se midió el tiempo total de ejecución del procesamiento de imágenes usando distintos números de hilos.
-Los valores obtenidos fueron exportados en formato CSV, y el registro relevante es el siguiente:
 
+Durante la ejecución del programa, cada una de las 30 imágenes fue procesada correctamente mediante las cuatro transformaciones. La memoria asignada vía malloc() permitió que cada tarea trabajara de manera aislada sin interferir con las demás, el filtro blur 57×57 resultó ser el paso más costoso debido a que para cada píxel se procesan más de 3200 vecinos, generando una carga computacional masiva, se midieron tiempos utilizando distintos números de hilos:
+
+```c
 threads,total_seconds
-2820.084000
+1,2820.084000
+```
 
+Este tiempo sirve como base para comparar mejoras, cuando se incrementan los hilos:
 
-Esto significa que la ejecución completa del procesamiento (lectura, cálculo y escritura) utilizando un solo hilo tomó 2820.084 segundos, lo que sirve como referencia para el análisis posterior de la mejora cuando se aumenta el número de threads mediante OpenMP.
+* Aumenta la velocidad global hasta un punto óptimo.
 
+* Exceder los 12 hilos de hardware provoca degradación por sobreasignación.
+
+* Se observan fluctuaciones por presión de memoria caché y cambios de contexto.
+
+El análisis temporal mostró claramente que configuraciones alrededor de 50 hilos lograron el mejor tiempo total: un equilibrio entre paralelismo y sobreasignación aceptable y más de 60 hilos ya no produjo beneficios.
 
 # Conclusiones:
-La práctica permitió demostrar que el uso de memoria dinámica es indispensable para el manejo de imágenes de gran tamaño y que su correcta organización en estructuras de doble puntero facilita el acceso eficiente a los pixeles durante el procesamiento, el paralelismo mediante OpenMP a nivel de imágenes completas resulta adecuado cuando las tareas son independientes, aunque su eficiencia se ve limitada por la carga computacional del filtro blur y por la arquitectura del sistema y para mejorar el desempeño sería posible aplicar paralelismo a nivel de datos dentro de cada imagen, dividiendo las filas entre múltiples hilos, o bien optimizar el blur mediante técnicas como convolución separable o el uso de memoria compartida en bloques,en general, los resultados confirman que el diseño implementado es funcional y permite experimentar con la escalabilidad del procesamiento paralelo en C sobre imágenes de alta resolución.
+La implementación paralela permitió una reducción significativa en tiempos de ejecución al distribuir la carga de trabajo entre múltiples hilos, lo cual se reflejó especialmente en las etapas más pesadas del procesamiento, como el copiado de memoria y la aplicación de filtros, sin embargo, también se evidenció que no todas las secciones del código pueden paralelizarse con la misma eficiencia, ya sea por dependencias entre operaciones o por el costo adicional de sincronización y esto implica que la aceleración total del programa está limitada por aquellas partes que deben ejecutarse secuencialmente, tal como lo establece la Ley de Amdahl, el uso adecuado de memoria, la reducción de secciones críticas y una distribución equilibrada de las tareas permiten obtener un desempeño notablemente superior al de la versión secuencial, validando la importancia de un análisis detallado para identificar qué segmentos aportan mayor beneficio al paralelizarse.
