@@ -1,7 +1,7 @@
 
 # Descripción:
 
-Este proyecto implementa una solución de alto rendimiento para la manipulación de imágenes BMP de alta resolución (>2000x2000 px), el núcleo del sistema se basa en la librería imagenes.c, la cual encapsula cuatro transformaciones: conversión a escala de grises, inversión vertical, inversión horizontal y un filtro blur (desenfoque) de 57x57.
+Este proyecto implementa una solución de alto rendimiento para la manipulación de imágenes BMP de alta resolución (>2000x2000 px), el núcleo del sistema se basa en la librería imagenes.c y la cual encapsula cuatro transformaciones: conversión a escala de grises, inversión vertical, inversión horizontal y un filtro blur (desenfoque) de 57x57.
 
 ## Gestión Dinámica de Memoria (Heap)
 Un aspecto crítico del diseño es cómo las librerías interactúan con el Heap y a diferencia de un bloque contiguo de memoria, se optó por una estructura de matriz de punteros (doble puntero unsigned char**).
