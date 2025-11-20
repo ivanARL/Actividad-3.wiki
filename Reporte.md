@@ -8,7 +8,7 @@ Un aspecto crítico del diseño es cómo las librerías interactúan con el Heap
 
 Funcionamiento:
 
-* Asignación del "Spine" (Columna vertebral): Primero se reserva memoria para un arreglo de punteros, donde cada puntero representará el inicio de una fila de la imagen.
+* Asignación del "Spine": Primero se reserva memoria para un arreglo de punteros, donde cada puntero representará el inicio de una fila de la imagen.
 
 * Asignación de Filas: Posteriormente, se itera height veces para reservar el espacio de cada fila individualmente, respetando el padding (relleno) requerido por el formato BMP (múltiplos de 4 bytes).
 ```c
@@ -79,7 +79,64 @@ for (int i = 0; i < height; i++) {
 
 ```
 
-## Análisis de Partes Críticas (Cuello de Botella)
+
+* Reserva para Buffer Auxiliar (Copia de Seguridad en Blur)
+Específicamente en la función bmp_blur_omp, es necesario reservar un segundo bloque de memoria idéntico al original, esto actúa como una "copia limpia" de la imagen para leer los vecinos sin que los cálculos de otros hilos afecten el resultado (evitando Race Conditions lógicas).
+
+```c
+// Reserva de memoria para la copia auxiliar
+unsigned char** copia = (unsigned char**)malloc(height * sizeof(unsigned char*));
+
+for (int i = 0; i < height; i++) {
+    copia[i] = (unsigned char*)malloc(row_padded);
+    // Duplicación de datos de la imagen original a la copia
+    memcpy(copia[i], buffer[i], row_padded);
+}
+
+```
+
+* Guardado de Datos de Imagen
+El proceso de escritura en disco invierte la lógica de lectura. Debido a la estructura de doble puntero, no se puede volcar la memoria en una sola operación fwrite. Se debe escribir fila por fila para reconstruir el archivo BMP secuencialmente en el disco.
+
+```c
+for (int i = 0; i < height; i++) {
+    // Escritura secuencial de cada fila procesada al archivo de salida
+    fwrite(buffer[i], sizeof(unsigned char), row_padded, outputImage);
+    
+    // Liberación inmediata de la fila (ver sección siguiente)
+    free(buffer[i]); 
+}
+
+```
+
+* Liberación de Recursos (free())
+Para evitar fugas de memoria (Memory Leaks) masivas, especialmente al procesar 30 imágenes consecutivas en paralelo, es indispensable liberar la memoria. En este diseño de doble puntero, la liberación debe hacerse en orden inverso a la asignación:
+
+1. Liberar Filas: Se liberan los punteros de cada fila individual (esto se realiza dentro del bucle de escritura para optimizar caché).
+
+1. Liberar Matriz Principal: Finalmente, se libera el arreglo de punteros principal.
+
+1. Caso Especial (Blur): Se debe liberar también la matriz copia explícitamente.
+
+```c
+// En funciones estándar (Grises, Flip):
+for (int i = 0; i < height; i++) {
+    fwrite(buffer[i], ...);
+    free(buffer[i]); // Paso 1: Liberar fila
+}
+free(buffer); // Paso 2: Liberar contenedor principal
+
+// En función Blur (Manejo de doble buffer):
+for (int i = 0; i < height; i++) {
+    fwrite(buffer[i], ...);
+    free(buffer[i]); // Liberar imagen procesada
+    free(copia[i]);  // Liberar copia auxiliar
+}
+free(buffer);
+free(copia);
+```
+
+## Análisis de Partes Críticas 
 
 La sección más crítica del código se encuentra en el filtro bmp_blur_omp dentro de imagenes.c, con un kernel de 57x57, cada píxel requiere 3,249 operaciones de lectura y acumulación y esto satura la unidad aritmético-lógica (ALU), además, para evitar condiciones de carrera (leer un píxel que ya fue modificado por otro cálculo), se implementó una copia de seguridad obligatoria, lo cual duplica el consumo de memoria RAM instantáneo:
 
