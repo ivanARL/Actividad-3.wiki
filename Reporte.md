@@ -25,7 +25,7 @@ Permite asignar imágenes muy grandes que podrían no caber en un bloque de memo
 
 # Metodología
 
-##Determinación del Número de Hilos
+## Determinación del Número de Hilos
 El control de concurrencia se establece explícitamente en main.c mediante la directiva de OpenMP:
 
 ```c
@@ -43,6 +43,19 @@ Se seleccionó un enfoque de Paralelismo a Nivel de Tareas (Task Parallelism) ut
 * Eficiencia de Caché: Al asignar una imagen completa a un solo hilo, se maximiza la probabilidad de que los datos de esa imagen permanezcan en la caché L2/L3 del núcleo asignado, reduciendo los cache misses.
 
 * Sobrecarga de Gestión: Dividir una imagen de 2000px en 64 franjas pequeñas introduciría una sobrecarga excesiva de gestión de hilos (fork/join overhead) comparada con el tiempo de cómputo real de las operaciones simples (como la escala de grises).
+
+## Análisis de Partes Críticas (Cuello de Botella)
+
+La sección más crítica del código se encuentra en el filtro bmp_blur_omp dentro de imagenes.c, con un kernel de 57x57, cada píxel requiere 3,249 operaciones de lectura y acumulación y esto satura la unidad aritmético-lógica (ALU), además, para evitar condiciones de carrera (leer un píxel que ya fue modificado por otro cálculo), se implementó una copia de seguridad obligatoria, lo cual duplica el consumo de memoria RAM instantáneo:
+
+
+```c
+
+unsigned char** copia = (unsigned char**)malloc(height * sizeof(unsigned char*));
+for (int i = 0; i < height; i++) {
+    memcpy(copia[i], buffer[i], row_padded); // Costo adicional de memoria y tiempo
+}
+```
 
 # Resultados
 
