@@ -52,6 +52,24 @@ El número de hilos está controlado explícitamente mediante omp_set_num_thread
 
 * Pérdida de eficiencia al superar los hilos de hardware
 
+El número de hilos utilizados está determinado por omp_set_num_threads(), variable de entorno OMP_NUM_THREADS y la cantidad de núcleos disponibles. Aunque se indicó:
+
+```c
+omp_set_num_threads(64);
+
+```
+
+el sistema en realidad ejecuta solo 12 hilos simultáneos, asignando el resto como procesos en espera, esta decisión se tomó para observar cuándo la sobreasignación deja de mejorar el rendimiento.
+
+Por otro lado, se eligió paralelismo a nivel de tareas (cada imagen es una tarea completa) en vez de dividir cada imagen entre hilos por las siguientes razones:
+
+* Las imágenes son independientes → no requieren sincronización entre hilos.
+
+* Evita dividir matrices de millones de píxeles, lo cual complicaría la gestión de límites y caché.
+
+* El blur 57×57 es extremadamente costoso, por lo que tener 30 imágenes ejecutándose en paralelo maximiza la utilización del CPU.
+
+* El paralelismo por datos dentro de blur ya existe mediante parallel for, por lo que combinar ambos niveles podría saturar el sistema.
 
 # Resultados
 Durante la ejecución, cada sección procesó correctamente la imagen, demostrando que la memoria dinámica asignada mediante malloc() permitió que los hilos trabajaran de forma independiente sin interferencias, el sistema fue capaz de ejecutar simultáneamente hasta 30 tareas intensivas, cada una realizando las cuatro operaciones sobre imágenes de alta resolució, el filtro blur con kernel 57×57 fue la operación más pesada, representando el mayor consumo de tiempo en cada sección, debido a que para cada pixel se calcula un promedio dentro de una vecindad de más de 3200 elementos, el tiempo total no disminuyó de forma lineal al aumentar el número de hilos; en configuraciones superiores al número real de núcleos, se observaron aumentos en tiempo por saturación del sistema operativo, cambios de contexto, competencia por recursos de memoria y variabilidad en acceso a disco y entre los errores identificados en la medición se encuentran fluctuaciones en el uso del CPU y el impacto del caché por el acceso intensivo a matrices grandes, el paralelismo permitió una reducción significativa y durante las pruebas se midió el tiempo total de ejecución del procesamiento de imágenes usando distintos números de hilos.
